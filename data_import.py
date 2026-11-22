@@ -155,7 +155,21 @@ def build_frame(raw, cutoff=None):
 
     df = df.dropna(subset=['race_id', 'horse_ids'])
     df = df.astype({'race_id': int, 'horse_ids': int})
-    df = df.drop_duplicates(subset=['race_id', 'horse_ids'])
+    # Two scraper trees are loaded and they OVERLAP: the old tree's
+    # gb/flat/2016.csv is a stale partial covering 2016-01-01..01-14 whose 1,169
+    # rows are exact (race_id, horse_ids) duplicates of community-tree rows --
+    # but carry no Betfair prices at all. Which copy survived was decided by
+    # `sorted()` over Path objects, and Path comparison is COMPONENT-WISE, so
+    # 'rpscrape' sorts before 'rpscrape-community' (the shorter component wins,
+    # even though '-' < '/' bytewise) and the PRICE-LESS copy was winning.
+    # Harmless for the holdout as it stands -- those dates fall before its
+    # 2016-01-15 start, so no bet changes -- but a stale partial overlapping the
+    # window would silently drop races from `morning_priced` and shrink the
+    # holdout's n, and n is what its power rests on (D-007). So decide this on
+    # the data rather than on path order: keep the copy that has a price.
+    df['_unpriced'] = df['morning_wap'].eq(0).astype(int)
+    df = df.sort_values('_unpriced', kind='stable')
+    df = df.drop_duplicates(subset=['race_id', 'horse_ids']).drop(columns='_unpriced')
     df = df.sort_values('date', kind='stable')
     df['date_race_id'] = pd.factorize(df['race_id'])[0]
     return df
