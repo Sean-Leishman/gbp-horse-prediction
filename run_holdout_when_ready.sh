@@ -9,11 +9,15 @@
 # 2026-09-16 and it refuses a partial year on its own.
 set -u
 REPO=$(cd "$(dirname "$0")" && pwd)
-RESULT=$REPO/holdout_result.txt
-SCRAPE_LOG=$HOME/Projects/rpscrape-community/scrape2016.log
+# 2016 keeps its original file names; a later year passed as $1 gets its own
+# script and its own result file, so it can never take or overwrite 2016's lock.
+Y=${1:-2016}
+if [ "$Y" = 2016 ]; then SCRIPT=holdout.py; RESULT=$REPO/holdout_result.txt
+else SCRIPT=holdout_$Y.py; RESULT=$REPO/holdout_${Y}_result.txt; fi
+SCRAPE_LOG=$HOME/Projects/rpscrape-community/scrape$Y.log
 
 [ -f "$RESULT" ] && exit 0
-grep -q "ALL 2016 DONE" "$SCRAPE_LOG" 2>/dev/null || exit 0
+grep -q "ALL $Y DONE" "$SCRAPE_LOG" 2>/dev/null || exit 0
 
 cd "$REPO" || exit 1
 TMP=$(mktemp)
@@ -21,8 +25,8 @@ TMP=$(mktemp)
   echo "=== holdout run $(date -Is) ==="
   echo "--- rebuilding dataset (both scraper trees)"
   .venv/bin/python data_import.py 2>&1 | grep -viE "warning" | tail -3
-  echo "--- holdout.py (transformer seeds 0,1,2; threshold fixed 3%)"
-  .venv/bin/python holdout.py 2>&1 | grep -viE "warning|stage1 epoch"
+  echo "--- $SCRIPT (transformer seeds 0,1,2; threshold fixed 3%)"
+  .venv/bin/python "$SCRIPT" 2>&1 | grep -viE "warning|stage1 epoch"
   echo "=== finished $(date -Is) ==="
 } > "$TMP" 2>&1
 
