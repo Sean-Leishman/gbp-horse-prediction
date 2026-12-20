@@ -8,7 +8,7 @@
 # Nothing here chooses anything: holdout.py's protocol was committed on
 # 2026-09-16 and it refuses a partial year on its own.
 set -u
-REPO=/home/seanleishman/Projects/gbp-horse-prediction
+REPO=$(cd "$(dirname "$0")" && pwd)
 RESULT=$REPO/holdout_result.txt
 SCRAPE_LOG=$HOME/Projects/rpscrape-community/scrape2016.log
 
