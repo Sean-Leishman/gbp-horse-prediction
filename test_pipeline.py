@@ -3,6 +3,7 @@ split -> a few training steps of both models. Asserts the past-only property
 (no look-ahead leakage). Run: python test_pipeline.py
 """
 import os
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -42,6 +43,12 @@ def make_synthetic_df(n_races=60, runners=6):
                 'won': int(i == winner),
                 'places': 1 if i == winner else int(i + 2 if i < winner else i + 1),
                 'length': float(rng.random() * 10),
+                'morning_wap': float(rng.uniform(1.5, 30)),
+                'draw_pct': i / (runners - 1),
+                'course_draw_bias': float(rng.normal()),
+                'headgear': int(rng.integers(0, 2)),
+                'first_time_headgear': int(rng.integers(0, 2)),
+                'official_ratings_missing': int(rng.integers(0, 2)),
             })
     df = pd.DataFrame(rows)
     for t in (0, 1, 2):
@@ -72,13 +79,14 @@ def main():
     assert abs(df.loc[idx[-1], 'sire_win_percent'] - expected) < 1e-9
 
     p.select_columns()
-    os.makedirs("data/preprocessing", exist_ok=True)
-    p.train_test_split()
+    # never the default path: that is the real dataset the holdouts read
+    DATA_FILE = os.path.join(tempfile.mkdtemp(), "6-model-data.csv")
+    p.train_test_split(out=DATA_FILE)
 
     assert not p.df[FEATURE_COLS].isna().any().any()
     assert p.df['is_test'].any() and (~p.df['is_test']).any()
 
-    from rnn import HorseHistoryDataset, RNN, collate_fn, train_model, DATA_FILE
+    from rnn import HorseHistoryDataset, RNN, collate_fn, train_model
     train_set = HorseHistoryDataset(DATA_FILE, test=False)
     test_set = HorseHistoryDataset(DATA_FILE, test=True)
     train_model(RNN(train_set.n_features),
@@ -86,7 +94,9 @@ def main():
                 DataLoader(test_set, batch_size=32, collate_fn=collate_fn),
                 n_epochs=2)
 
+    import logit_baseline
     from logit_baseline import load_split, race_log_loss, market_log_loss
+    logit_baseline.DATA_FILE = DATA_FILE
     X, race, won, odds = load_split(test=True)
     model = torch.nn.Linear(X.shape[1], 1)
     assert torch.isfinite(race_log_loss(model(X).squeeze(1), race, won))

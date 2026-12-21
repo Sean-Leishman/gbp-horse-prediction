@@ -121,3 +121,17 @@ Don't re-derive what's already written. If `PLAN.md` and the ask disagree, confi
 
 These memory files are not code — touching them never requires touching the codebase.
 Full convention: `Working with Claude.md` in the vault's `04 Indexes/`.
+
+## How to verify
+
+Run from the repo root with the project venv. None of these reads a holdout year.
+
+- `.venv/bin/python -m py_compile *.py` — every script still parses.
+- `.venv/bin/python test_pipeline.py` — synthetic races through features, split and a few steps of each model; prints `OK` (~5s). Writes only to a temp dir.
+- `bash -n run_holdout_when_ready.sh` — the cron trigger still parses.
+- After a feature change only: `.venv/bin/python leak_check.py` (~3 min, D-004).
+
+Never part of verifying:
+
+- `holdout.py` / `holdout_2017.py` — one-shot, pre-registered; only cron runs them (D-015).
+- `data_import.py` while a holdout scrape is unfinished — it pulls a partial year into `6-model-data.csv`.
