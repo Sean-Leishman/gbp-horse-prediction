@@ -39,7 +39,7 @@ creating them silently.
 2. Skim `DECISIONS.md` — the **Constraint** lines are the do/don't rules not to violate.
    A root file may be an index over branches (`notes/`, `decisions/`, `log/`, `plans/`): open a
    branch only for the area you're touching, at the exact `.vault/...` path its index line gives.
-3. The latest `## Open / next` in `LOG.md` is the starting point.
+3. The latest entry's **State of play** line in `LOG.md` (or its `## Open / next` in older entries) is the starting point.
 4. Check for divergence before building on top: unpushed commits, un-pulled remote changes,
    uncommitted files from a prior session.
 5. Before calling work done, run this repo's `## How to verify` commands (below the shared
@@ -59,8 +59,9 @@ end mark finished tasks done with a comment naming the commit. It doesn't replac
 
 ## Session end / before auto-compact — write before stopping
 
-1. Prepend or refresh a dated `LOG.md` entry (What changed / Decisions / Learnings / Open-next),
-   written for a reader who wasn't there. Do this *before* compaction, not only at session end.
+1. Prepend or refresh a dated `LOG.md` entry, written for a reader who wasn't there. It opens with
+   one **State of play · Next · Learned** line, so you can pick the work up again from that line
+   alone, then What changed / Decisions / Learnings / Open-next. Do this *before* compaction, not only at session end.
    Past 5 entries, run `.vault/scripts/vault-project roll-log <name>`.
    If `PLAN.md` was re-planned (goal, approach, steps or scope — not ticks), archive the new
    version and add a semantic entry to `plans/HISTORY.md` (format: *Plan revisions* in
